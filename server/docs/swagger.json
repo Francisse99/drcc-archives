@@ -1,0 +1,2584 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "API Plateforme d'Archivage Numérique - DRCC Haute Matsiatra",
+    "version": "2.0.0",
+    "description": "API REST V2 — Gestion, numérisation et archivage des productions culturelles de la DRCC Haute Matsiatra. V2 : permissions individuelles par agent + suppression logique (soft delete) des archives.",
+    "contact": {
+      "name": "Service Communication DRCC Haute Matsiatra & ENI Fianarantsoa",
+      "email": "contact@drcc-matsiatra.gov.mg"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000/api/v1",
+      "description": "Serveur de développement local"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token JWT obtenu via /api/v1/auth/login. Exemple d'en-tête : Authorization: Bearer <token>"
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "Message d'erreur explicatif"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "champ": {
+                  "type": "string",
+                  "example": "titre"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Le titre de l'archive est obligatoire (RG06)"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Utilisateur": {
+        "type": "object",
+        "properties": {
+          "id_utilisateur": {
+            "type": "integer",
+            "example": 1
+          },
+          "nom": {
+            "type": "string",
+            "example": "Rasoanaivo"
+          },
+          "prenom": {
+            "type": "string",
+            "example": "Jean"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "example": "jean.rasoa@communication.gov.mg"
+          },
+          "login": {
+            "type": "string",
+            "example": "j.rasoa"
+          },
+          "id_role": {
+            "type": "integer",
+            "example": 2
+          },
+          "actif": {
+            "type": "boolean",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "role": {
+            "type": "object",
+            "properties": {
+              "id_role": {
+                "type": "integer",
+                "example": 2
+              },
+              "nom": {
+                "type": "string",
+                "example": "AGENT"
+              }
+            }
+          }
+        }
+      },
+      "Categorie": {
+        "type": "object",
+        "properties": {
+          "id_categorie": {
+            "type": "integer",
+            "example": 1
+          },
+          "nom": {
+            "type": "string",
+            "example": "Patrimoine Culturel"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Archives des monuments et traditions du Betsileo"
+          },
+          "actif": {
+            "type": "boolean",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SupportPhysique": {
+        "type": "object",
+        "properties": {
+          "id_support": {
+            "type": "integer",
+            "example": 1
+          },
+          "type_support": {
+            "type": "string",
+            "example": "Disque dur externe"
+          },
+          "reference_support": {
+            "type": "string",
+            "example": "HDD-DRCC-2024-01"
+          },
+          "capacite": {
+            "type": "string",
+            "nullable": true,
+            "example": "2 To"
+          },
+          "emplacement": {
+            "type": "string",
+            "example": "Armoire Archives A, Étagère 2"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MotCle": {
+        "type": "object",
+        "properties": {
+          "id_mot_cle": {
+            "type": "integer",
+            "example": 1
+          },
+          "libelle": {
+            "type": "string",
+            "example": "betsileo"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FichierNumerique": {
+        "type": "object",
+        "properties": {
+          "id_fichier": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_archive": {
+            "type": "integer",
+            "example": 42
+          },
+          "nom_fichier": {
+            "type": "string",
+            "example": "discours-inauguration.mp4"
+          },
+          "extension": {
+            "type": "string",
+            "example": "mp4"
+          },
+          "mime_type": {
+            "type": "string",
+            "example": "video/mp4"
+          },
+          "taille": {
+            "type": "integer",
+            "example": 45829100
+          },
+          "date_importation": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "disponible": {
+            "type": "boolean",
+            "description": "Indique si le fichier physique est présent sur le disque",
+            "example": true
+          }
+        }
+      },
+      "Archive": {
+        "type": "object",
+        "properties": {
+          "id_archive": {
+            "type": "integer",
+            "example": 1
+          },
+          "titre": {
+            "type": "string",
+            "example": "Inauguration du Centre Culturel Betsileo"
+          },
+          "date_production": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2023-06-25"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Couverture vidéo et photos officielles de la cérémonie"
+          },
+          "type_contenu": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "vidéo",
+              "audio",
+              "document",
+              "autre"
+            ],
+            "example": "vidéo"
+          },
+          "id_categorie": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_utilisateur": {
+            "type": "integer",
+            "example": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "categorie": {
+            "$ref": "#/components/schemas/Categorie"
+          },
+          "enregistreePar": {
+            "type": "object",
+            "properties": {
+              "id_utilisateur": {
+                "type": "integer",
+                "example": 1
+              },
+              "nom": {
+                "type": "string",
+                "example": "Administrateur"
+              },
+              "prenom": {
+                "type": "string",
+                "example": "DRCC"
+              }
+            }
+          },
+          "fichiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FichierNumerique"
+            }
+          },
+          "supports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportPhysique"
+            }
+          },
+          "motsCles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MotCle"
+            }
+          },
+          "date_creation": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-16T10:00:00.000Z"
+          },
+          "date_modification": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-16T12:00:00.000Z"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Non null si archive supprimée logiquement (RG21)"
+          },
+          "supprime_par": {
+            "type": "integer",
+            "nullable": true,
+            "description": "ID de l utilisateur qui a effectué le soft delete"
+          }
+        }
+      },
+      "Permission": {
+        "type": "object",
+        "properties": {
+          "id_permission": {
+            "type": "integer",
+            "example": 1
+          },
+          "code": {
+            "type": "string",
+            "example": "archive.read"
+          },
+          "nom": {
+            "type": "string",
+            "example": "Consulter les archives"
+          },
+          "description": {
+            "type": "string",
+            "example": "Permet de consulter les archives et télécharger les fichiers"
+          }
+        }
+      },
+      "UtilisateurPermission": {
+        "type": "object",
+        "properties": {
+          "id_utilisateur": {
+            "type": "integer",
+            "example": 5
+          },
+          "id_permission": {
+            "type": "integer",
+            "example": 1
+          },
+          "accorde_par": {
+            "type": "integer",
+            "example": 1
+          },
+          "date_attribution": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-16T10:00:00.000Z"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Connexion utilisateur",
+        "description": "Authentifie un utilisateur via login et mot de passe, vérifie que le compte est actif (RG14) et retourne un token JWT signé ainsi que le profil utilisateur sans mot de passe.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "login",
+                  "mot_de_passe"
+                ],
+                "properties": {
+                  "login": {
+                    "type": "string",
+                    "example": "admin.drcc"
+                  },
+                  "mot_de_passe": {
+                    "type": "string",
+                    "example": "MonMotDePasseFort2026!"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connexion réussie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Connexion réussie"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "token": {
+                          "type": "string",
+                          "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        },
+                        "utilisateur": {
+                          "$ref": "#/components/schemas/Utilisateur"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Champs requis manquants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identifiants invalides (login ou mot de passe incorrect)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Compte utilisateur désactivé (RG14)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Profil de l'utilisateur connecté",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profil récupéré avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Profil utilisateur récupéré avec succès"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "utilisateur": {
+                          "$ref": "#/components/schemas/Utilisateur"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token manquant ou expiré"
+          },
+          "403": {
+            "description": "Compte utilisateur désactivé (RG14)"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Déconnexion",
+        "description": "Informe le client de purger le token JWT de son stockage local (architecture stateless).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Déconnexion validée côté client"
+          }
+        }
+      }
+    },
+    "/roles": {
+      "get": {
+        "tags": [
+          "Rôles"
+        ],
+        "summary": "Liste des rôles",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des rôles (ADMIN, AGENT)"
+          }
+        }
+      }
+    },
+    "/utilisateurs": {
+      "get": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Liste paginée des utilisateurs",
+        "description": "Réservé exclusivement aux administrateurs.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actif",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste paginée des utilisateurs"
+          },
+          "403": {
+            "description": "Accès interdit (Rôle AGENT non autorisé)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Créer un utilisateur",
+        "description": "Réservé exclusivement aux administrateurs. Mot de passe haché par bcrypt.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "nom",
+                  "prenom",
+                  "login",
+                  "mot_de_passe",
+                  "id_role"
+                ],
+                "properties": {
+                  "nom": {
+                    "type": "string",
+                    "example": "Ravelo"
+                  },
+                  "prenom": {
+                    "type": "string",
+                    "example": "Andry"
+                  },
+                  "email": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "andry@drcc.mg"
+                  },
+                  "login": {
+                    "type": "string",
+                    "example": "a.ravelo"
+                  },
+                  "mot_de_passe": {
+                    "type": "string",
+                    "example": "Securite2026!"
+                  },
+                  "id_role": {
+                    "type": "integer",
+                    "example": 2
+                  },
+                  "actif": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Compte utilisateur créé avec succès"
+          },
+          "400": {
+            "description": "Données invalides (mot de passe trop court, etc.)"
+          },
+          "403": {
+            "description": "Accès interdit aux non-administrateurs"
+          },
+          "409": {
+            "description": "Login ou email déjà existant"
+          }
+        }
+      }
+    },
+    "/utilisateurs/{id}": {
+      "get": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Détails d'un utilisateur",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails de l'utilisateur"
+          },
+          "404": {
+            "description": "Utilisateur introuvable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Mettre à jour un utilisateur",
+        "description": "Réservé aux administrateurs. Un administrateur ne peut pas modifier son propre rôle pour éviter de se rétrograder accidentellement.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nom": {
+                    "type": "string"
+                  },
+                  "prenom": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "login": {
+                    "type": "string"
+                  },
+                  "mot_de_passe": {
+                    "type": "string"
+                  },
+                  "id_role": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Utilisateur mis à jour avec succès"
+          },
+          "400": {
+            "description": "Auto-modification de rôle interdite ou mot de passe trop court"
+          },
+          "404": {
+            "description": "Utilisateur introuvable"
+          },
+          "409": {
+            "description": "Login ou email déjà utilisé"
+          }
+        }
+      }
+    },
+    "/utilisateurs/{id}/actif": {
+      "patch": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Activer ou désactiver un compte",
+        "description": "Réservé aux administrateurs. Un administrateur ne peut pas désactiver son propre compte (sécurité). Un utilisateur désactivé est bloqué immédiatement (RG14).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "actif"
+                ],
+                "properties": {
+                  "actif": {
+                    "type": "boolean",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Statut du compte mis à jour"
+          },
+          "400": {
+            "description": "Auto-désactivation interdite"
+          },
+          "404": {
+            "description": "Utilisateur introuvable"
+          }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": [
+          "Catégories"
+        ],
+        "summary": "Liste des catégories",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "actif",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "description": "Filtre par statut : 'true' pour les actives, 'false' pour les désactivées. Sans ce paramètre, toutes les catégories sont retournées."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des catégories"
+          },
+          "400": {
+            "description": "Paramètre actif invalide (valeur autre que 'true' ou 'false')"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catégories"
+        ],
+        "summary": "Créer une catégorie",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "nom"
+                ],
+                "properties": {
+                  "nom": {
+                    "type": "string",
+                    "example": "Cérémonies Officielles"
+                  },
+                  "description": {
+                    "type": "string",
+                    "example": "Événements officiels de la région"
+                  },
+                  "actif": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Catégorie créée"
+          },
+          "409": {
+            "description": "Catégorie déjà existante"
+          }
+        }
+      }
+    },
+    "/categories/{id}": {
+      "get": {
+        "tags": [
+          "Catégories"
+        ],
+        "summary": "Détails d'une catégorie",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Catégorie avec les 10 premières archives rattachées"
+          },
+          "404": {
+            "description": "Catégorie introuvable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Catégories"
+        ],
+        "summary": "Mettre à jour une catégorie",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nom": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Catégorie mise à jour"
+          },
+          "404": {
+            "description": "Catégorie introuvable"
+          },
+          "409": {
+            "description": "Nom déjà pris"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catégories"
+        ],
+        "summary": "Supprimer une catégorie",
+        "description": "RÈGLE CRITIQUE RG13 : Une catégorie déjà utilisée par au moins une archive ne peut PAS être supprimée. Elle doit être désactivée via PATCH /actif.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Catégorie supprimée (aucune archive liée)"
+          },
+          "403": {
+            "description": "Réservé aux administrateurs"
+          },
+          "404": {
+            "description": "Catégorie introuvable"
+          },
+          "409": {
+            "description": "Suppression bloquée : des archives sont rattachées (RG13)"
+          }
+        }
+      }
+    },
+    "/categories/{id}/actif": {
+      "patch": {
+        "tags": [
+          "Catégories"
+        ],
+        "summary": "Activer ou désactiver une catégorie",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "actif"
+                ],
+                "properties": {
+                  "actif": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Statut actif modifié"
+          },
+          "404": {
+            "description": "Catégorie introuvable"
+          }
+        }
+      }
+    },
+    "/supports": {
+      "get": {
+        "tags": [
+          "Supports Physiques"
+        ],
+        "summary": "Liste des supports physiques",
+        "description": "Permet de localiser les disques durs externes, CD, DVD et clés USB de la DRCC (RG09, RG10).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type_support",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des supports physiques"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Supports Physiques"
+        ],
+        "summary": "Référencer un support physique",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "type_support",
+                  "reference_support",
+                  "emplacement"
+                ],
+                "properties": {
+                  "type_support": {
+                    "type": "string",
+                    "example": "Disque dur externe"
+                  },
+                  "reference_support": {
+                    "type": "string",
+                    "example": "HDD-COMM-2023"
+                  },
+                  "capacite": {
+                    "type": "string",
+                    "example": "4 To"
+                  },
+                  "emplacement": {
+                    "type": "string",
+                    "example": "Armoire 2, Tiroir B (Service Communication)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Support physique enregistré"
+          },
+          "409": {
+            "description": "Référence unique déjà existante"
+          }
+        }
+      }
+    },
+    "/supports/{id}": {
+      "get": {
+        "tags": [
+          "Supports Physiques"
+        ],
+        "summary": "Détails d'un support physique",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails du support avec liste des archives conservées"
+          },
+          "404": {
+            "description": "Support introuvable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Supports Physiques"
+        ],
+        "summary": "Modifier un support physique",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type_support": {
+                    "type": "string"
+                  },
+                  "reference_support": {
+                    "type": "string"
+                  },
+                  "capacite": {
+                    "type": "string"
+                  },
+                  "emplacement": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Support mis à jour"
+          },
+          "404": {
+            "description": "Support introuvable"
+          },
+          "409": {
+            "description": "Référence déjà attribuée"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Supports Physiques"
+        ],
+        "summary": "Supprimer un support physique",
+        "description": "Réservé aux administrateurs. Rejeté si des archives y sont rattachées.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Support supprimé"
+          },
+          "403": {
+            "description": "Réservé ADMIN"
+          },
+          "409": {
+            "description": "Suppression impossible : archives associées"
+          }
+        }
+      }
+    },
+    "/mots-cles": {
+      "get": {
+        "tags": [
+          "Mots-clés"
+        ],
+        "summary": "Référentiel des mots-clés",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des mots-clés"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Mots-clés"
+        ],
+        "summary": "Créer un mot-clé",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "libelle"
+                ],
+                "properties": {
+                  "libelle": {
+                    "type": "string",
+                    "example": "betsileo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Mot-clé créé"
+          },
+          "409": {
+            "description": "Mot-clé existant"
+          }
+        }
+      }
+    },
+    "/mots-cles/{id}": {
+      "get": {
+        "tags": [
+          "Mots-clés"
+        ],
+        "summary": "Détails d'un mot-clé",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails du mot-clé avec archives liées"
+          },
+          "404": {
+            "description": "Mot-clé introuvable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Mots-clés"
+        ],
+        "summary": "Modifier un mot-clé",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "libelle"
+                ],
+                "properties": {
+                  "libelle": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mot-clé mis à jour"
+          },
+          "404": {
+            "description": "Mot-clé introuvable"
+          },
+          "409": {
+            "description": "Libellé déjà existant"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Mots-clés"
+        ],
+        "summary": "Supprimer un mot-clé (RG30)",
+        "description": "Interdit si des archives (y compris soft-deleted) y font référence (RG30).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mot-clé supprimé"
+          },
+          "401": {
+            "description": "Non authentifié"
+          },
+          "403": {
+            "description": "Accès réservé à l'ADMIN"
+          },
+          "404": {
+            "description": "Mot-clé introuvable"
+          },
+          "409": {
+            "description": "Mot-clé utilisé par des archives (RG30)"
+          }
+        }
+      }
+    },
+    "/archives": {
+      "get": {
+        "tags": [
+          "Archives"
+        ],
+        "summary": "Recherche, filtrage et pagination d'archives",
+        "description": "Recherche multicritère sur le titre, description, catégorie, type de contenu, intervalle de dates ou année de production, et mots-clés associés. Tri configurable.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Recherche dans le titre et la description"
+          },
+          {
+            "name": "id_categorie",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "type_contenu",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "photo",
+                "vidéo",
+                "audio",
+                "document",
+                "autre"
+              ]
+            }
+          },
+          {
+            "name": "annee",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "example": 2023
+            }
+          },
+          {
+            "name": "date_debut",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "date_fin",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "mot_cle",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tri_par",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_at",
+                "date_production",
+                "titre"
+              ],
+              "default": "created_at"
+            }
+          },
+          {
+            "name": "ordre",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "default": "DESC"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultats paginés avec métadonnées",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "example": 142
+                        },
+                        "page": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "example": 10
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "example": 15
+                        },
+                        "archives": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Archive"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Archives"
+        ],
+        "summary": "Enregistrer une archive",
+        "description": "RÈGLES MÉTIER : Titre et catégorie obligatoires (RG06). Date de production facultative (RG11). L'utilisateur connecté est automatiquement enregistré comme auteur de la saisie. Pas d'association avec un service administratif.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "titre",
+                  "type_contenu",
+                  "id_categorie"
+                ],
+                "properties": {
+                  "titre": {
+                    "type": "string",
+                    "example": "Festival des Arts Betsileo 2023"
+                  },
+                  "type_contenu": {
+                    "type": "string",
+                    "enum": [
+                      "photo",
+                      "vidéo",
+                      "audio",
+                      "document",
+                      "autre"
+                    ],
+                    "example": "vidéo"
+                  },
+                  "id_categorie": {
+                    "type": "integer",
+                    "example": 1
+                  },
+                  "date_production": {
+                    "type": "string",
+                    "format": "date",
+                    "nullable": true,
+                    "example": "2023-08-12"
+                  },
+                  "description": {
+                    "type": "string",
+                    "example": "Enregistrement vidéo intégral du festival d'art traditionnel"
+                  },
+                  "supports": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "example": [
+                      1
+                    ]
+                  },
+                  "mots_cles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "art",
+                      "betsileo",
+                      "fianarantsoa"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Archive enregistrée avec succès"
+          },
+          "400": {
+            "description": "Titre ou catégorie manquant (RG06), date invalide"
+          }
+        }
+      }
+    },
+    "/archives/{id}": {
+      "get": {
+        "tags": [
+          "Archives"
+        ],
+        "summary": "Détails complets d'une archive",
+        "description": "Retourne l'archive avec sa catégorie, son créateur, ses fichiers numériques, ses supports physiques et ses mots-clés.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails de l'archive"
+          },
+          "404": {
+            "description": "Archive introuvable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Archives"
+        ],
+        "summary": "Modifier une archive",
+        "description": "RÈGLE RG20 : Un agent avec archive.update peut modifier toute archive, quel que soit son créateur.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "type": "string"
+                  },
+                  "type_contenu": {
+                    "type": "string",
+                    "enum": [
+                      "photo",
+                      "vidéo",
+                      "audio",
+                      "document",
+                      "autre"
+                    ]
+                  },
+                  "id_categorie": {
+                    "type": "integer"
+                  },
+                  "date_production": {
+                    "type": "string",
+                    "format": "date",
+                    "nullable": true
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "supports": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "mots_cles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Archive mise à jour"
+          },
+          "404": {
+            "description": "Archive introuvable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Archives"
+        ],
+        "summary": "Suppression logique d'une archive (RG21)",
+        "description": "Soft delete : positionne deleted_at, conserve toutes les données (RG24). Requiert la permission archive.delete (RG21).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archive supprimée logiquement"
+          },
+          "401": {
+            "description": "Non authentifié"
+          },
+          "403": {
+            "description": "Permission archive.delete requise"
+          },
+          "404": {
+            "description": "Archive introuvable"
+          }
+        }
+      }
+    },
+    "/archives/{id}/fichiers": {
+      "post": {
+        "tags": [
+          "Fichiers Numériques"
+        ],
+        "summary": "Importer des fichiers pour une archive",
+        "description": "Importation multipart de 1 à 10 fichiers numériques (RG08). Les fichiers physiques sont stockés de manière sécurisée et leurs métadonnées sauvegardées en base.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fichiers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fichiers importés et associés avec succès"
+          },
+          "400": {
+            "description": "Format non autorisé ou fichier trop volumineux"
+          },
+          "404": {
+            "description": "Archive introuvable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Fichiers Numériques"
+        ],
+        "summary": "Lister les fichiers d'une archive",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des métadonnées des fichiers associés"
+          },
+          "404": {
+            "description": "Archive introuvable"
+          }
+        }
+      }
+    },
+    "/archives/{id}/supports": {
+      "post": {
+        "tags": [
+          "Archives",
+          "Supports Physiques"
+        ],
+        "summary": "Associer des supports physiques à une archive (RG09, RG10)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "supports"
+                ],
+                "properties": {
+                  "supports": {
+                    "oneOf": [
+                      {
+                        "type": "integer",
+                        "example": 1
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        },
+                        "example": [
+                          1,
+                          2
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Supports associés"
+          },
+          "404": {
+            "description": "Archive ou support introuvable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Archives",
+          "Supports Physiques"
+        ],
+        "summary": "Consulter les supports physiques d'une archive",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des supports associés"
+          }
+        }
+      }
+    },
+    "/archives/{id}/supports/{idSupport}": {
+      "delete": {
+        "tags": [
+          "Archives",
+          "Supports Physiques"
+        ],
+        "summary": "Dissocier un support physique d'une archive",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "idSupport",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Support dissocié"
+          },
+          "404": {
+            "description": "Association introuvable"
+          }
+        }
+      }
+    },
+    "/fichiers/{id}": {
+      "get": {
+        "tags": [
+          "Fichiers Numériques"
+        ],
+        "summary": "Métadonnées d'un fichier numérique",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Métadonnées du fichier (chemin absolu non exposé)"
+          },
+          "404": {
+            "description": "Fichier introuvable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Fichiers Numériques"
+        ],
+        "summary": "Supprimer un fichier numérique",
+        "description": "Suppression définitive réservée à l'ADMIN (RG23). Interdit si l'archive parente n'est pas soft-deleted (RG29).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier supprimé de la base et du disque"
+          },
+          "403": {
+            "description": "Accès interdit — rôle ADMIN requis"
+          },
+          "404": {
+            "description": "Fichier introuvable"
+          },
+          "409": {
+            "description": "L'archive parente n'est pas supprimée logiquement (RG29)"
+          }
+        }
+      }
+    },
+    "/fichiers/{id}/telecharger": {
+      "get": {
+        "tags": [
+          "Fichiers Numériques"
+        ],
+        "summary": "Télécharger un fichier numérique",
+        "description": "Téléchargement sécurisé en streaming HTTP avec nom de fichier original restauré. Authentification requise.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier binaire téléchargé",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "404": {
+            "description": "Fichier physique absent du stockage serveur"
+          }
+        }
+      }
+    },
+    "/statistiques": {
+      "get": {
+        "tags": [
+          "Statistiques"
+        ],
+        "summary": "Statistiques et indicateurs décisionnels",
+        "description": "RÈGLE RG15 : Accessible aux utilisateurs authentifiés. Les métriques sont calculées dynamiquement sans table dédiée redondante.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Indicateurs d'archivage calculés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "statistiques": {
+                          "type": "object",
+                          "properties": {
+                            "totaux": {
+                              "type": "object",
+                              "properties": {
+                                "archives": {
+                                  "type": "integer",
+                                  "example": 250
+                                },
+                                "fichiersNumeriques": {
+                                  "type": "integer",
+                                  "example": 1040
+                                },
+                                "volumeTotalOctets": {
+                                  "type": "integer",
+                                  "example": 45892019200
+                                },
+                                "volumeTotalLisible": {
+                                  "type": "string",
+                                  "example": "42.74 Go"
+                                },
+                                "supportsPhysiques": {
+                                  "type": "integer",
+                                  "example": 35
+                                },
+                                "categoriesActives": {
+                                  "type": "integer",
+                                  "example": 8
+                                },
+                                "utilisateursActifs": {
+                                  "type": "integer",
+                                  "example": 5
+                                }
+                              }
+                            },
+                            "repartitions": {
+                              "type": "object",
+                              "properties": {
+                                "parCategorie": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object"
+                                  }
+                                },
+                                "parTypeContenu": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object"
+                                  }
+                                },
+                                "parTypeSupport": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object"
+                                  }
+                                },
+                                "parAnneeProduction": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object"
+                                  }
+                                },
+                                "parAnneeEnregistrement": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/permissions": {
+      "get": {
+        "tags": [
+          "Permissions"
+        ],
+        "summary": "Référentiel des permissions (ADMIN)",
+        "description": "Retourne la liste des 4 permissions prédéfinies (RG16). Réservé à l'ADMIN.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "permissions": {
+                          "type": "array",
+                          "items": {
+                            "": "#/components/schemas/Permission"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non authentifié"
+          },
+          "403": {
+            "description": "Accès réservé à l'ADMIN"
+          }
+        }
+      }
+    },
+    "/archives/supprimees": {
+      "get": {
+        "tags": [
+          "Archives"
+        ],
+        "summary": "Liste des archives supprimées logiquement (ADMIN)",
+        "description": "Retourne la liste paginée des archives soft-deleted (RG22). Réservé à l'ADMIN.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des archives supprimées"
+          },
+          "401": {
+            "description": "Non authentifié"
+          },
+          "403": {
+            "description": "Accès réservé à l'ADMIN"
+          }
+        }
+      }
+    },
+    "/archives/supprimees/{id}": {
+      "get": {
+        "tags": [
+          "Archives"
+        ],
+        "summary": "Détails d'une archive supprimée logiquement (ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails de l'archive supprimée"
+          },
+          "401": {
+            "description": "Non authentifié"
+          },
+          "403": {
+            "description": "Accès réservé à l'ADMIN"
+          },
+          "404": {
+            "description": "Archive introuvable"
+          }
+        }
+      }
+    },
+    "/archives/{id}/restaurer": {
+      "patch": {
+        "tags": [
+          "Archives"
+        ],
+        "summary": "Restaurer une archive supprimée logiquement (RG22, ADMIN)",
+        "description": "Remet deleted_at à NULL et réinitialise supprime_par. Réservé à l'ADMIN (RG22).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archive restaurée avec succès"
+          },
+          "400": {
+            "description": "L'archive n'est pas supprimée logiquement"
+          },
+          "401": {
+            "description": "Non authentifié"
+          },
+          "403": {
+            "description": "Accès réservé à l'ADMIN"
+          },
+          "404": {
+            "description": "Archive introuvable"
+          }
+        }
+      }
+    },
+    "/utilisateurs/{id}/permissions": {
+      "get": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Consulter les permissions d'un agent (RG16, RG17)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Permissions de l'agent"
+          },
+          "401": {
+            "description": "Non authentifié"
+          },
+          "403": {
+            "description": "Accès réservé à l'ADMIN"
+          },
+          "404": {
+            "description": "Utilisateur introuvable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Utilisateurs"
+        ],
+        "summary": "Remplacer les permissions d'un agent (RG18, RG19, RG28)",
+        "description": "Remplace entièrement les permissions de l'agent. RG28 : retirer archive.read retire aussi create/update/delete.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "archive.read",
+                      "archive.create"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Permissions mises à jour"
+          },
+          "400": {
+            "description": "RG19 (read manquant) ou RG31 (cible est ADMIN)"
+          },
+          "401": {
+            "description": "Non authentifié"
+          },
+          "403": {
+            "description": "Accès réservé à l'ADMIN"
+          },
+          "404": {
+            "description": "Utilisateur introuvable"
+          }
+        }
+      }
+    }
+  }
+}

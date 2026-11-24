@@ -1,27 +1,45 @@
-const express = require("express");
-const cors = require("cors");
-const pool = require("./db");
+'use strict';
 
-const app = express();
+/**
+ * server.js
+ *
+ * Point d'entrée de l'application.
+ * Son seul rôle : vérifier la connexion DB, puis démarrer le serveur HTTP.
+ *
+ * SÉPARATION DES RESPONSABILITÉS :
+ * Toute la configuration Express est dans app.js.
+ * server.js se contente de "brancher" app.js sur un port réseau.
+ */
 
-app.use(cors());
-app.use(express.json());
+require('dotenv').config();
 
-app.get("/api/health", (req, res) => {
-  res.json({ message: "API DRCC opérationnelle" });
-});
+const app = require('./app');
+const sequelize = require('./config/database');
 
-app.get("/api/db-test", async (req, res) => {
+const PORT = process.env.PORT || 3000;
+const NODE_ENV = process.env.NODE_ENV || 'development';
+
+async function startServer() {
   try {
-    const result = await pool.query("SELECT NOW()");
-    res.json({ database: "connectée", time: result.rows[0].now });
+    // Vérifie que PostgreSQL est accessible avant de démarrer le serveur
+    await sequelize.authenticate();
+    console.log('✅  Connexion PostgreSQL établie avec succès');
+
+    app.listen(PORT, () => {
+      console.log('─────────────────────────────────────────');
+      console.log(`🚀  Serveur DRCC démarré`);
+      console.log(`    URL       : http://localhost:${PORT}`);
+      console.log(`    Santé     : http://localhost:${PORT}/api/v1/health`);
+      console.log(`    Swagger   : http://localhost:${PORT}/api-docs`);
+      console.log(`    Env       : ${NODE_ENV}`);
+      console.log('─────────────────────────────────────────');
+    });
   } catch (error) {
-    res.status(500).json({ error: "Échec de connexion à PostgreSQL" });
+    console.error('❌  Impossible de démarrer le serveur :');
+    console.error(`    ${error.message}`);
+    console.error('    Vérifiez les variables DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD dans .env');
+    process.exit(1);
   }
-});
+}
 
-const PORT = 3000;
-
-app.listen(PORT, () => {
-  console.log(`Serveur démarré sur http://localhost:${PORT}`);
-});
+startServer();
