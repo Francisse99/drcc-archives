@@ -38,7 +38,7 @@ class CategorieService {
     });
 
     if (!categorie) {
-      throw ApiError.notFound(`Catégorie avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     return categorie;
@@ -63,7 +63,7 @@ class CategorieService {
   async update(id, { nom, description }) {
     const categorie = await Categorie.findByPk(id);
     if (!categorie) {
-      throw ApiError.notFound(`Catégorie avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     if (nom && nom.trim().toLowerCase() !== categorie.nom.toLowerCase()) {
@@ -94,7 +94,7 @@ class CategorieService {
   async toggleActif(id, actif) {
     const categorie = await Categorie.findByPk(id);
     if (!categorie) {
-      throw ApiError.notFound(`Catégorie avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     categorie.actif = Boolean(actif);
@@ -108,7 +108,7 @@ class CategorieService {
   async delete(id) {
     const categorie = await Categorie.findByPk(id);
     if (!categorie) {
-      throw ApiError.notFound(`Catégorie avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     // RG13 : Vérifie si des archives sont rattachées à cette catégorie

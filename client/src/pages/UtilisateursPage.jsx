@@ -48,6 +48,7 @@ export const UtilisateursPage = () => {
   // Modal confirmation de suspension
   const [userToToggleStatus, setUserToToggleStatus] = useState(null);
   const [statusToggling, setStatusToggling] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Charger les utilisateurs
   useEffect(() => {
@@ -116,7 +117,18 @@ export const UtilisateursPage = () => {
     return () => {
       isCancelled = true;
     };
-  }, [currentPage, search, filterActif]);
+  }, [currentPage, search, filterActif, refreshKey]);
+
+  // Rafraîchissement silencieux au retour sur l'onglet
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        setRefreshKey((k) => k + 1);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
 
   // Recharger manuellement après modification
   const refreshUsers = async () => {

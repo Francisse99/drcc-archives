@@ -83,6 +83,17 @@ export const CategoriesPage = () => {
     };
   }, []);
 
+  // Rafraîchissement silencieux au retour sur l'onglet
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshCategories();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
   // Filtrer les catégories selon le terme de recherche
   const filteredCategories = useMemo(() => {
     if (!searchTerm.trim()) return categories;

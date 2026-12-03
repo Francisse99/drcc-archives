@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   PlusCircle,
   LayoutList,
@@ -105,6 +105,7 @@ export const ArchivesPage = () => {
 
   const lastSuccessfulParamsKeyRef = useRef('');
   const hasArchivesRef = useRef(false);
+  const debouncedFiltersRef = useRef(null);
   hasArchivesRef.current = archives.length > 0;
 
   // Temporiser les filtres pour éviter les requêtes à chaque frappe
@@ -206,6 +207,20 @@ export const ArchivesPage = () => {
   const handlePageSizeChange = (newSize) => {
     setFilters((prev) => ({ ...prev, limit: newSize, page: 1 }));
   };
+
+  // Rafraichissement silencieux quand l'onglet redevient visible (sans spinner plein-ecran)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        // Forcer un rechargement en effacant le cache des params
+        // Les filtres/page/tri sont preserves via debouncedFiltersRef
+        lastSuccessfulParamsKeyRef.current = '';
+        setFilters((prev) => ({ ...prev }));
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
 
   const handleArchiveDeleted = (deletedId) => {
     setArchives((prev) => prev.filter((a) => a.id_archive !== deletedId));

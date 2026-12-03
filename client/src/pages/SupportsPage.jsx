@@ -87,6 +87,17 @@ export const SupportsPage = () => {
     };
   }, []);
 
+  // Rafraîchissement silencieux au retour sur l'onglet
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshSupports();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
   // Types uniques pour le filtre
   const availableTypes = useMemo(() => {
     const types = new Set(supports.map((s) => s.type_support));

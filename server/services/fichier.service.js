@@ -37,7 +37,7 @@ class FichierService {
       // Nettoyage disque si l'archive n'existe pas
       this._nettoyerFichiersDisque(uploadedFiles);
       throw ApiError.notFound(
-        `Archive avec l'identifiant ${idArchive} introuvable`,
+        "Cette archive n'existe plus ou a été supprimée.",
       );
     }
 
@@ -114,7 +114,7 @@ class FichierService {
     const archive = await Archive.findByPk(idArchive);
     if (!archive) {
       throw ApiError.notFound(
-        `Archive avec l'identifiant ${idArchive} introuvable`,
+        "Cette archive n'existe plus ou a été supprimée.",
       );
     }
 
@@ -163,7 +163,7 @@ class FichierService {
 
     if (!fichier) {
       throw ApiError.notFound(
-        `Fichier avec l'identifiant ${idFichier} introuvable`,
+        "Cet élément n'existe plus.",
       );
     }
 
@@ -210,7 +210,7 @@ class FichierService {
 
     if (!fichier) {
       throw ApiError.notFound(
-        `Fichier numérique #${idFichier} introuvable en base de données`,
+        "Cet élément n'existe plus.",
       );
     }
 
@@ -252,7 +252,7 @@ class FichierService {
     const fichier = await FichierNumerique.findByPk(idFichier);
     if (!fichier) {
       throw ApiError.notFound(
-        `Fichier avec l'identifiant ${idFichier} introuvable`,
+        "Cet élément n'existe plus.",
       );
     }
 

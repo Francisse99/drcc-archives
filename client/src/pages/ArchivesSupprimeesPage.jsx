@@ -20,6 +20,7 @@ import {
 import toast from 'react-hot-toast';
 import { archiveService } from '../services/archiveService';
 import { getErrorMessage } from '../utils/errorMessage';
+import { isNotFound } from '../utils/isNotFound';
 import { formatDate } from '../utils/formatDate';
 import Badge from '../components/common/Badge';
 import Pagination from '../components/common/Pagination';
@@ -74,6 +75,17 @@ export const ArchivesSupprimeesPage = () => {
     fetchArchives(pagination.page, pagination.limit);
   }, [pagination.page, pagination.limit]);
 
+  // Rafraîchissement silencieux au retour sur l'onglet
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchArchives(pagination.page, pagination.limit);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [pagination.page, pagination.limit]);
+
   // Chargement du détail d'une archive supprimée
   const handleOpenDetail = async (idArchive) => {
     setSelectedArchiveId(idArchive);
@@ -113,6 +125,12 @@ export const ArchivesSupprimeesPage = () => {
 
       fetchArchives(pagination.page, pagination.limit);
     } catch (err) {
+      if (isNotFound(err)) {
+        toast("Cette archive était déjà restaurée. La liste a été actualisée.", { icon: 'ℹ️' });
+        setArchiveToRestore(null);
+        fetchArchives(pagination.page, pagination.limit);
+        return;
+      }
       const msg = await getErrorMessage(err);
       toast.error(msg);
     } finally {

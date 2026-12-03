@@ -36,7 +36,7 @@ class MotCleService {
     });
 
     if (!motCle) {
-      throw ApiError.notFound(`Mot-clé avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     return motCle;
@@ -59,7 +59,7 @@ class MotCleService {
   async update(id, { libelle }) {
     const motCle = await MotCle.findByPk(id);
     if (!motCle) {
-      throw ApiError.notFound(`Mot-clé avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     const cleanLibelle = libelle.trim().toLowerCase();
@@ -114,7 +114,7 @@ class MotCleService {
   async delete(id) {
     const motCle = await MotCle.findByPk(id);
     if (!motCle) {
-      throw ApiError.notFound(`Mot-clé avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     // RG30 : Vérification que le mot-clé n'est utilisé par aucune archive

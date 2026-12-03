@@ -78,6 +78,17 @@ export const MotsClesPage = () => {
     };
   }, []);
 
+  // Rafraîchissement silencieux au retour sur l'onglet
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshMotsCles();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
   // Filtrage selon la saisie
   const filteredMotsCles = useMemo(() => {
     if (!searchTerm.trim()) return motsCles;

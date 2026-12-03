@@ -225,7 +225,7 @@ class ArchiveService {
     });
 
     if (!archive) {
-      throw ApiError.notFound(`Archive avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cette archive n'existe plus ou a été supprimée.");
     }
 
     return archive;
@@ -322,7 +322,7 @@ class ArchiveService {
   ) {
     const archive = await Archive.findByPk(id);
     if (!archive) {
-      throw ApiError.notFound(`Archive avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cette archive n'existe plus ou a été supprimée.");
     }
 
     if (id_categorie && id_categorie !== archive.id_categorie) {
@@ -400,7 +400,7 @@ class ArchiveService {
   async softDelete(id, idUtilisateur) {
     const archive = await Archive.findByPk(id);
     if (!archive) {
-      throw ApiError.notFound(`Archive avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cette archive n'existe plus ou a été supprimée.");
     }
 
     const transaction = await sequelize.transaction();
@@ -432,7 +432,7 @@ class ArchiveService {
     const archive = await Archive.findByPk(id, { paranoid: false });
 
     if (!archive) {
-      throw ApiError.notFound(`Archive avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cette archive n'existe plus ou a été supprimée.");
     }
 
     if (!archive.deleted_at) {
@@ -568,7 +568,7 @@ class ArchiveService {
 
     if (!archive) {
       throw ApiError.notFound(
-        `Archive supprimée avec l'identifiant ${id} introuvable`,
+        "Cette archive n'existe plus ou a été supprimée.",
       );
     }
 
@@ -582,7 +582,7 @@ class ArchiveService {
     const archive = await Archive.findByPk(idArchive);
     if (!archive) {
       throw ApiError.notFound(
-        `Archive avec l'identifiant ${idArchive} introuvable`,
+        "Cette archive n'existe plus ou a été supprimée.",
       );
     }
 
@@ -619,7 +619,7 @@ class ArchiveService {
 
     if (!archive) {
       throw ApiError.notFound(
-        `Archive avec l'identifiant ${idArchive} introuvable`,
+        "Cette archive n'existe plus ou a été supprimée.",
       );
     }
 

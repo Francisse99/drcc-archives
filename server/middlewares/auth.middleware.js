@@ -71,7 +71,7 @@ const authenticate = asyncHandler(async (req, res, next) => {
     );
   }
 
-  // V2 — Normalise les permissions en tableau de codes (strings) pour usage rapide dans requirePermission
+  //  — Normalise les permissions en tableau de codes (strings) pour usage rapide dans requirePermission
   // L'ADMIN aura un tableau vide ici (ses droits sont implicites, bypass dans requirePermission)
   utilisateur.permissionCodes = (utilisateur.permissions || []).map(
     (p) => p.code,

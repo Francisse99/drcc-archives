@@ -49,7 +49,7 @@ class SupportService {
     });
 
     if (!support) {
-      throw ApiError.notFound(`Support physique avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     return support;
@@ -75,7 +75,7 @@ class SupportService {
   async update(id, { type_support, reference_support, capacite, emplacement }) {
     const support = await SupportPhysique.findByPk(id);
     if (!support) {
-      throw ApiError.notFound(`Support physique avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     if (reference_support && reference_support.trim() !== support.reference_support) {
@@ -103,7 +103,7 @@ class SupportService {
   async delete(id) {
     const support = await SupportPhysique.findByPk(id);
     if (!support) {
-      throw ApiError.notFound(`Support physique avec l'identifiant ${id} introuvable`);
+      throw ApiError.notFound("Cet élément n'existe plus.");
     }
 
     // Compte les associations y compris pour les archives supprimées logiquement (paranoid: false)

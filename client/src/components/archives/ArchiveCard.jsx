@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import { archiveService } from '../../services/archiveService';
 import { getErrorMessage } from '../../utils/errorMessage';
+import { isNotFound } from '../../utils/isNotFound';
 import Badge from '../common/Badge';
 import { formatDate } from '../../utils/formatDate';
 import { formatArchiveNumber, ARCHIVE_NUMBER_TOOLTIP } from '../../utils/formatArchive';
@@ -25,6 +26,12 @@ export const ArchiveCard = ({ archive, onArchiveDeleted }) => {
       onArchiveDeleted?.(archive.id_archive);
       setShowDeleteModal(false);
     } catch (err) {
+      if (isNotFound(err)) {
+        toast("Cette archive était déjà supprimée.", { icon: 'ℹ️' });
+        onArchiveDeleted?.(archive.id_archive);
+        setShowDeleteModal(false);
+        return;
+      }
       const msg = await getErrorMessage(err);
       toast.error(msg);
     } finally {

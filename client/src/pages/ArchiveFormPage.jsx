@@ -19,6 +19,7 @@ import { archiveService } from '../services/archiveService';
 import { categorieService } from '../services/categorieService';
 import { useAuth } from '../hooks/useAuth';
 import { getErrorMessage } from '../utils/errorMessage';
+import { isNotFound } from '../utils/isNotFound';
 import { TYPE_CONTENU, FILE_UPLOAD_LIMITS } from '../utils/constants';
 import SupportSelector from '../components/archives/SupportSelector';
 import KeywordInput from '../components/archives/KeywordInput';
@@ -155,6 +156,11 @@ export const ArchiveFormPage = () => {
         }
       } catch (err) {
         if (!isCancelled) {
+          if (isEditMode && isNotFound(err)) {
+            toast.error("Cette archive a été supprimée ou n'existe plus. La liste a été actualisée.");
+            navigate('/archives', { replace: true });
+            return;
+          }
           const msg = await getErrorMessage(
             err,
             'Impossible de charger les données nécessaires au formulaire.'
@@ -262,6 +268,12 @@ export const ArchiveFormPage = () => {
         err,
         'Erreur lors de l\'enregistrement de l\'archive'
       );
+      // 404 : l'archive a été supprimée par un autre utilisateur entre-temps
+      if (isEditMode && isNotFound(err)) {
+        toast.error("Cette archive a été supprimée ou n'existe plus. La liste a été actualisée.");
+        navigate('/archives', { replace: true });
+        return;
+      }
       // Si l'erreur concerne la catégorie désactivée, l'afficher sous le champ
       if (message.toLowerCase().includes('désactivée')) {
         setError('id_categorie', { type: 'server', message });

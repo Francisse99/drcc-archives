@@ -23,6 +23,7 @@ import { archiveService } from '../services/archiveService';
 import { useAuth } from '../hooks/useAuth';
 import { useFileDownload } from '../hooks/useFileDownload';
 import { getErrorMessage } from '../utils/errorMessage';
+import { isNotFound } from '../utils/isNotFound';
 import Badge from '../components/common/Badge';
 import FileList from '../components/archives/FileList';
 import { Skeleton } from '../components/common/Skeleton';
@@ -56,6 +57,11 @@ export const ArchiveDetailPage = () => {
         if (!isCancelled) setArchive(data);
       } catch (err) {
         if (!isCancelled) {
+          if (isNotFound(err)) {
+            toast.error("Cette archive a été supprimée ou n'existe plus. La liste a été actualisée.");
+            navigate('/archives', { replace: true });
+            return;
+          }
           setError(
             err.response?.data?.message ||
               `Impossible de charger les détails de l'archive #${id}.`
@@ -80,6 +86,11 @@ export const ArchiveDetailPage = () => {
       toast.success("L'archive a été déplacée vers les archives supprimées");
       navigate('/archives');
     } catch (err) {
+      if (isNotFound(err)) {
+        toast("Cette archive était déjà supprimée.", { icon: 'ℹ️' });
+        navigate('/archives', { replace: true });
+        return;
+      }
       const msg = await getErrorMessage(err);
       toast.error(msg);
       setIsDeleting(false);
